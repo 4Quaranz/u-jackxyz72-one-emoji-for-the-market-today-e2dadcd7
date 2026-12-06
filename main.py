@@ -15,7 +15,8 @@ day: no chart, no crying face, no skull — just the blood on the floor.
 Gate rules (from the live brief): the entry must be exactly one single
 emoji — no words, no letters, no numbers, nothing else. This program
 checks that before it writes, and refuses to write anything that
-fails it.
+fails it. After writing it reads the file back and verifies the
+round-trip, so a truncated or mangled write can never pass silently.
 """
 
 import os
@@ -49,6 +50,13 @@ def main():
     path = os.path.join(out_dir, "entry.txt")
     with open(path, "w", encoding="utf-8") as f:
         f.write(EMOJI + "\n")
+    # Round-trip check: what landed on disk must still be exactly one
+    # emoji plus the trailing newline — never trust the write blindly.
+    with open(path, encoding="utf-8") as f:
+        written = f.read()
+    if written != EMOJI + "\n" or not is_single_emoji(written.strip()):
+        print("refusing: written entry failed round-trip check", file=sys.stderr)
+        return 1
     print(f"wrote {EMOJI} to {path}")
     return 0
 
